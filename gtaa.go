@@ -43,14 +43,15 @@ func (s *GlobalTacticalAssetAllocation) Name() string {
 	return "Global Tactical Asset Allocation"
 }
 
-func (s *GlobalTacticalAssetAllocation) Setup(e *engine.Engine) {
+func (s *GlobalTacticalAssetAllocation) Setup(eng *engine.Engine) {
 	tc, err := tradecron.New("@monthend", tradecron.MarketHours{Open: 930, Close: 1600})
 	if err != nil {
 		panic(err)
 	}
-	e.Schedule(tc)
-	e.SetBenchmark(e.Asset("VFINX"))
-	e.RiskFreeAsset(e.Asset("DGS3MO"))
+
+	eng.Schedule(tc)
+	eng.SetBenchmark(eng.Asset("VFINX"))
+	eng.RiskFreeAsset(eng.Asset("DGS3MO"))
 }
 
 func (s *GlobalTacticalAssetAllocation) Describe() engine.StrategyDescription {
@@ -63,9 +64,10 @@ func (s *GlobalTacticalAssetAllocation) Describe() engine.StrategyDescription {
 	}
 }
 
-func (s *GlobalTacticalAssetAllocation) Compute(ctx context.Context, e *engine.Engine, p portfolio.Portfolio) error {
+func (s *GlobalTacticalAssetAllocation) Compute(ctx context.Context, eng *engine.Engine, strategyPortfolio portfolio.Portfolio) error {
 	// 1. Fetch price window covering the SMA lookback period.
 	windowMonths := s.SMALength
+
 	priceDF, err := s.AssetUniverse.Window(ctx, portfolio.Months(windowMonths), data.MetricClose)
 	if err != nil {
 		return fmt.Errorf("failed to fetch asset prices: %w", err)
@@ -93,11 +95,11 @@ func (s *GlobalTacticalAssetAllocation) Compute(ctx context.Context, e *engine.E
 	numAssets := len(assets)
 	weight := 1.0 / float64(numAssets)
 
-	cashAsset := e.Asset(s.CashTicker)
+	cashAsset := eng.Asset(s.CashTicker)
 	members := make(map[asset.Asset]float64)
 	aboveSMA := 0
 
-	ts := e.CurrentDate().Unix()
+	ts := eng.CurrentDate().Unix()
 
 	for _, a := range assets {
 		currentPrice := current.Value(a, data.MetricClose)
@@ -108,8 +110,8 @@ func (s *GlobalTacticalAssetAllocation) Compute(ctx context.Context, e *engine.E
 			continue
 		}
 
-		p.Annotate(ts, fmt.Sprintf("%s-price", a.Ticker), fmt.Sprintf("%.2f", currentPrice))
-		p.Annotate(ts, fmt.Sprintf("%s-sma%d", a.Ticker, s.SMALength), fmt.Sprintf("%.2f", smaPrice))
+		strategyPortfolio.Annotate(ts, fmt.Sprintf("%s-price", a.Ticker), fmt.Sprintf("%.2f", currentPrice))
+		strategyPortfolio.Annotate(ts, fmt.Sprintf("%s-sma%d", a.Ticker, s.SMALength), fmt.Sprintf("%.2f", smaPrice))
 
 		if currentPrice > smaPrice {
 			members[a] = weight
@@ -120,15 +122,16 @@ func (s *GlobalTacticalAssetAllocation) Compute(ctx context.Context, e *engine.E
 	}
 
 	justification := fmt.Sprintf("%d/%d above SMA(%d)", aboveSMA, numAssets, s.SMALength)
-	p.Annotate(ts, "justification", justification)
+
+	strategyPortfolio.Annotate(ts, "justification", justification)
 
 	allocation := portfolio.Allocation{
-		Date:          e.CurrentDate(),
+		Date:          eng.CurrentDate(),
 		Members:       members,
 		Justification: justification,
 	}
 
-	if err := p.RebalanceTo(ctx, allocation); err != nil {
+	if err := strategyPortfolio.RebalanceTo(ctx, allocation); err != nil {
 		return fmt.Errorf("rebalance failed: %w", err)
 	}
 
