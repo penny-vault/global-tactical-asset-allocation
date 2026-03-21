@@ -91,20 +91,20 @@ func (s *GlobalTacticalAssetAllocation) Compute(ctx context.Context, eng *engine
 	members := make(map[asset.Asset]float64)
 	aboveSMA := 0
 
-	for _, a := range assets {
-		currentPrice := current.Value(a, data.MetricClose)
-		smaPrice := sma.Value(a, data.MetricClose)
+	for _, assetClass := range assets {
+		currentPrice := current.Value(assetClass, data.MetricClose)
+		smaPrice := sma.Value(assetClass, data.MetricClose)
 
 		if math.IsNaN(currentPrice) || math.IsNaN(smaPrice) {
 			members[cashAsset] += weight
 			continue
 		}
 
-		batch.Annotate(fmt.Sprintf("%s-price", a.Ticker), fmt.Sprintf("%.2f", currentPrice))
-		batch.Annotate(fmt.Sprintf("%s-sma%d", a.Ticker, s.SMALength), fmt.Sprintf("%.2f", smaPrice))
+		batch.Annotate(fmt.Sprintf("%s-price", assetClass.Ticker), fmt.Sprintf("%.2f", currentPrice))
+		batch.Annotate(fmt.Sprintf("%s-sma%d", assetClass.Ticker, s.SMALength), fmt.Sprintf("%.2f", smaPrice))
 
 		if currentPrice > smaPrice {
-			members[a] = weight
+			members[assetClass] = weight
 			aboveSMA++
 		} else {
 			members[cashAsset] += weight
