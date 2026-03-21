@@ -26,7 +26,6 @@ import (
 	"github.com/penny-vault/pvbt/data"
 	"github.com/penny-vault/pvbt/engine"
 	"github.com/penny-vault/pvbt/portfolio"
-	"github.com/penny-vault/pvbt/tradecron"
 	"github.com/penny-vault/pvbt/universe"
 )
 
@@ -43,15 +42,7 @@ func (s *GlobalTacticalAssetAllocation) Name() string {
 	return "Global Tactical Asset Allocation"
 }
 
-func (s *GlobalTacticalAssetAllocation) Setup(eng *engine.Engine) {
-	tc, err := tradecron.New("@monthend", tradecron.MarketHours{Open: 930, Close: 1600})
-	if err != nil {
-		panic(err)
-	}
-
-	eng.Schedule(tc)
-	eng.SetBenchmark(eng.Asset("VFINX"))
-}
+func (s *GlobalTacticalAssetAllocation) Setup(_ *engine.Engine) {}
 
 func (s *GlobalTacticalAssetAllocation) Describe() engine.StrategyDescription {
 	return engine.StrategyDescription{
@@ -60,10 +51,12 @@ func (s *GlobalTacticalAssetAllocation) Describe() engine.StrategyDescription {
 		Source:      "https://papers.ssrn.com/sol3/papers.cfm?abstract_id=962461",
 		Version:     "1.0.0",
 		VersionDate: time.Date(2026, 3, 14, 0, 0, 0, 0, time.UTC),
+		Schedule:    "@monthend",
+		Benchmark:   "VFINX",
 	}
 }
 
-func (s *GlobalTacticalAssetAllocation) Compute(ctx context.Context, eng *engine.Engine, strategyPortfolio portfolio.Portfolio) error {
+func (s *GlobalTacticalAssetAllocation) Compute(ctx context.Context, eng *engine.Engine, strategyPortfolio portfolio.Portfolio, batch *portfolio.Batch) error {
 	// 1. Fetch price window covering the SMA lookback period.
 	windowMonths := s.SMALength
 
@@ -98,8 +91,6 @@ func (s *GlobalTacticalAssetAllocation) Compute(ctx context.Context, eng *engine
 	members := make(map[asset.Asset]float64)
 	aboveSMA := 0
 
-	ts := eng.CurrentDate().Unix()
-
 	for _, a := range assets {
 		currentPrice := current.Value(a, data.MetricClose)
 		smaPrice := sma.Value(a, data.MetricClose)
@@ -109,8 +100,8 @@ func (s *GlobalTacticalAssetAllocation) Compute(ctx context.Context, eng *engine
 			continue
 		}
 
-		strategyPortfolio.Annotate(ts, fmt.Sprintf("%s-price", a.Ticker), fmt.Sprintf("%.2f", currentPrice))
-		strategyPortfolio.Annotate(ts, fmt.Sprintf("%s-sma%d", a.Ticker, s.SMALength), fmt.Sprintf("%.2f", smaPrice))
+		batch.Annotate(fmt.Sprintf("%s-price", a.Ticker), fmt.Sprintf("%.2f", currentPrice))
+		batch.Annotate(fmt.Sprintf("%s-sma%d", a.Ticker, s.SMALength), fmt.Sprintf("%.2f", smaPrice))
 
 		if currentPrice > smaPrice {
 			members[a] = weight
@@ -122,7 +113,7 @@ func (s *GlobalTacticalAssetAllocation) Compute(ctx context.Context, eng *engine
 
 	justification := fmt.Sprintf("%d/%d above SMA(%d)", aboveSMA, numAssets, s.SMALength)
 
-	strategyPortfolio.Annotate(ts, "justification", justification)
+	batch.Annotate("justification", justification)
 
 	allocation := portfolio.Allocation{
 		Date:          eng.CurrentDate(),
@@ -130,7 +121,7 @@ func (s *GlobalTacticalAssetAllocation) Compute(ctx context.Context, eng *engine
 		Justification: justification,
 	}
 
-	if err := strategyPortfolio.RebalanceTo(ctx, allocation); err != nil {
+	if err := batch.RebalanceTo(ctx, allocation); err != nil {
 		return fmt.Errorf("rebalance failed: %w", err)
 	}
 
