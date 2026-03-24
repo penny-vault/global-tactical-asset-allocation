@@ -13,7 +13,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package main
+package gtaa
 
 import (
 	"context"
@@ -58,9 +58,9 @@ func (s *GlobalTacticalAssetAllocation) Describe() engine.StrategyDescription {
 
 func (s *GlobalTacticalAssetAllocation) Compute(ctx context.Context, eng *engine.Engine, strategyPortfolio portfolio.Portfolio, batch *portfolio.Batch) error {
 	// 1. Fetch price window covering the SMA lookback period.
-	windowMonths := s.SMALength
+	windowMonths := s.SMALength + 1
 
-	priceDF, err := s.AssetUniverse.Window(ctx, portfolio.Months(windowMonths), data.MetricClose)
+	priceDF, err := s.AssetUniverse.Window(ctx, portfolio.Months(windowMonths), data.AdjClose)
 	if err != nil {
 		return fmt.Errorf("failed to fetch asset prices: %w", err)
 	}
@@ -92,8 +92,8 @@ func (s *GlobalTacticalAssetAllocation) Compute(ctx context.Context, eng *engine
 	aboveSMA := 0
 
 	for _, assetClass := range assets {
-		currentPrice := current.Value(assetClass, data.MetricClose)
-		smaPrice := sma.Value(assetClass, data.MetricClose)
+		currentPrice := current.Value(assetClass, data.AdjClose)
+		smaPrice := sma.Value(assetClass, data.AdjClose)
 
 		if math.IsNaN(currentPrice) || math.IsNaN(smaPrice) {
 			members[cashAsset] += weight

@@ -15,8 +15,11 @@
 
 package main
 
-import "github.com/penny-vault/pvbt/cli"
+import (
+	"github.com/penny-vault/global-tactical-asset-allocation/gtaa"
+	"github.com/penny-vault/pvbt/cli"
+)
 
 func main() {
-	cli.Run(&GlobalTacticalAssetAllocation{})
+	cli.Run(&gtaa.GlobalTacticalAssetAllocation{})
 }
