@@ -49,8 +49,8 @@ func (s *GlobalTacticalAssetAllocation) Describe() engine.StrategyDescription {
 		ShortCode:   "gtaa",
 		Description: description,
 		Source:      "https://papers.ssrn.com/sol3/papers.cfm?abstract_id=962461",
-		Version:     "1.0.1",
-		VersionDate: time.Date(2026, 7, 14, 0, 0, 0, 0, time.UTC),
+		Version:     "1.0.2",
+		VersionDate: time.Date(2026, 12, 2, 0, 0, 0, 0, time.UTC),
 		Schedule:    "@monthend",
 		Benchmark:   "SPY",
 	}
