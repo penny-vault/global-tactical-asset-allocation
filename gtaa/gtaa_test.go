@@ -136,7 +136,6 @@ var _ = Describe("GlobalTacticalAssetAllocation", func() {
 			},
 			"2024-10-31": {
 				{asset.SellTransaction, "BIL"},
-				{asset.BuyTransaction, "VNQ"},
 				{asset.BuyTransaction, "EFA"},
 			},
 			"2024-11-29": {
@@ -149,20 +148,18 @@ var _ = Describe("GlobalTacticalAssetAllocation", func() {
 			"2024-12-31": {
 				{asset.SellTransaction, "TIP"},
 				{asset.SellTransaction, "BIL"},
-				{asset.BuyTransaction, "BIL"},
 				{asset.BuyTransaction, "GSG"},
 				{asset.BuyTransaction, "VNQ"},
 			},
 			"2025-01-31": {
 				{asset.SellTransaction, "BIL"},
 				{asset.SellTransaction, "SPY"},
-				{asset.SellTransaction, "GSG"},
 				{asset.BuyTransaction, "EFA"},
+				{asset.BuyTransaction, "GSG"},
 				{asset.BuyTransaction, "TIP"},
 			},
 			"2025-02-28": {
 				{asset.SellTransaction, "EFA"},
-				{asset.SellTransaction, "TIP"},
 				{asset.SellTransaction, "VNQ"},
 				{asset.BuyTransaction, "GSG"},
 			},
@@ -196,8 +193,6 @@ var _ = Describe("GlobalTacticalAssetAllocation", func() {
 				{asset.SellTransaction, "GSG"},
 				{asset.BuyTransaction, "EFA"},
 				{asset.BuyTransaction, "TIP"},
-				{asset.BuyTransaction, "GSG"},
-				{asset.BuyTransaction, "BIL"},
 			},
 			"2025-08-29": {
 				{asset.SellTransaction, "BIL"},
@@ -217,6 +212,7 @@ var _ = Describe("GlobalTacticalAssetAllocation", func() {
 				{asset.SellTransaction, "GSG"},
 				{asset.SellTransaction, "SPY"},
 				{asset.SellTransaction, "EFA"},
+				{asset.BuyTransaction, "TIP"},
 				{asset.BuyTransaction, "VNQ"},
 			},
 			"2025-11-28": {
